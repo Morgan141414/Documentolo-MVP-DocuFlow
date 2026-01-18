@@ -1,0 +1,42 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: documentolo-postgres
+    environment:
+      POSTGRES_USER: documentolo
+      POSTGRES_PASSWORD: documentolo
+      POSTGRES_DB: documentolo
+    ports:
+      - "5432:5432"
+    volumes:
+      - documentolo_pgdata:/var/lib/postgresql/data
+
+  minio:
+    image: minio/minio:latest
+    container_name: documentolo-minio
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: miniosecret
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - documentolo_minio:/data
+
+  minio-init:
+    image: minio/mc:latest
+    depends_on:
+      - minio
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        mc alias set local http://minio:9000 minio miniosecret
+        mc mb -p local/documentolo || true
+        mc anonymous set none local/documentolo || true
+        echo "MinIO bucket ready: documentolo"
+
+volumes:
+  documentolo_pgdata:
+  documentolo_minio:

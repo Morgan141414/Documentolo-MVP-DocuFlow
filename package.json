@@ -1,0 +1,53 @@
+{
+  "name": "docuflow",
+  "version": "1.0.0",
+  "description": "DocuFlow (Documentolo MVP): documents + file versions + approvals workflow + tasks + audit. Next.js/TS/Tailwind/Prisma + Postgres/SQLite + MinIO(S3)/local storage.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Morgan141414/Documentolo-MVP-DocuFlow.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Morgan141414/Documentolo-MVP-DocuFlow/issues"
+  },
+  "homepage": "https://github.com/Morgan141414/Documentolo-MVP-DocuFlow#readme",
+  "scripts": {
+    "dev": "next dev",
+    "dev:local": "node scripts/dev-local.mjs",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "prisma": "prisma",
+    "db:use:postgres": "node scripts/select-prisma-schema.mjs postgres && prisma generate",
+    "db:use:sqlite": "node scripts/select-prisma-schema.mjs sqlite && prisma generate",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:push": "prisma db push",
+    "db:studio": "prisma studio"
+  },
+  "keywords": [],
+  "author": "Morgan141414 <vandalsavageaaa@gmail.com>",
+  "license": "ISC",
+  "private": true,
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.971.0",
+    "@aws-sdk/s3-request-presigner": "^3.971.0",
+    "@prisma/client": "^6.19.2",
+    "next": "^16.1.3",
+    "react": "^19.2.3",
+    "react-dom": "^19.2.3"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3.3.3",
+    "@eslint/js": "^9.39.2",
+    "@types/node": "^25.0.9",
+    "@types/react": "^19.2.8",
+    "@types/react-dom": "^19.2.3",
+    "autoprefixer": "^10.4.23",
+    "eslint": "^9.39.2",
+    "eslint-config-next": "^16.1.3",
+    "postcss": "^8.5.6",
+    "prisma": "^6.19.2",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.9.3"
+  }
+}

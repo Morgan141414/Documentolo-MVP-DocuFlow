@@ -1,0 +1,188 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum DocumentStatus {
+  DRAFT
+  IN_REVIEW
+  NEEDS_CHANGES
+  APPROVED
+  REJECTED
+  ARCHIVED
+}
+
+enum WorkflowStatus {
+  ACTIVE
+  COMPLETED
+  CANCELED
+}
+
+enum TaskStatus {
+  OPEN
+  COMPLETED
+  CANCELED
+}
+
+enum TaskDecision {
+  APPROVE
+  NEEDS_CHANGES
+  REJECT
+}
+
+model User {
+  id          String            @id @default(cuid())
+  email       String            @unique
+  displayName String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  memberships GroupMembership[]
+  documents   Document[]        @relation("DocumentOwner")
+  versions    DocumentVersion[] @relation("VersionAuthor")
+  tasks       Task[]            @relation("TaskAssignee")
+  auditLogs   AuditLog[]        @relation("AuditActor")
+}
+
+model Group {
+  id          String            @id @default(cuid())
+  name        String            @unique
+  description String?
+  createdAt   DateTime          @default(now())
+
+  memberships GroupMembership[]
+}
+
+model GroupMembership {
+  userId String
+  groupId String
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@id([userId, groupId])
+}
+
+model Document {
+  id          String         @id @default(cuid())
+  type        String
+  number      String?        @unique
+  title       String
+  description String?
+  status      DocumentStatus @default(DRAFT)
+
+  ownerId   String
+  owner     User             @relation("DocumentOwner", fields: [ownerId], references: [id])
+
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  versions  DocumentVersion[]
+  workflows WorkflowInstance[]
+  tasks     Task[]
+
+  @@index([type])
+  @@index([status])
+  @@index([ownerId])
+}
+
+model DocumentVersion {
+  id          String   @id @default(cuid())
+  documentId  String
+  version     Int
+
+  fileName    String
+  contentType String
+  sizeBytes   Int
+  storageKey  String
+  sha256      String?
+
+  createdById String
+  createdBy   User     @relation("VersionAuthor", fields: [createdById], references: [id])
+
+  createdAt   DateTime @default(now())
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, version])
+  @@index([documentId])
+}
+
+model WorkflowTemplate {
+  id           String   @id @default(cuid())
+  name         String
+  documentType String
+  definition   Json
+  createdAt    DateTime @default(now())
+
+  instances WorkflowInstance[]
+
+  @@index([documentType])
+}
+
+model WorkflowInstance {
+  id          String         @id @default(cuid())
+  documentId  String
+  templateId  String?
+
+  status      WorkflowStatus @default(ACTIVE)
+  currentStep Int            @default(0)
+
+  startedAt   DateTime       @default(now())
+  finishedAt  DateTime?
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  template WorkflowTemplate? @relation(fields: [templateId], references: [id])
+
+  tasks Task[]
+
+  @@index([documentId])
+  @@index([templateId])
+  @@index([status])
+}
+
+model Task {
+  id          String       @id @default(cuid())
+  documentId  String
+  workflowId  String?
+
+  assigneeId  String
+  assignee    User         @relation("TaskAssignee", fields: [assigneeId], references: [id])
+
+  status      TaskStatus   @default(OPEN)
+  decision    TaskDecision?
+  comment     String?
+
+  dueAt       DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  completedAt DateTime?
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  workflow WorkflowInstance? @relation(fields: [workflowId], references: [id], onDelete: SetNull)
+
+  @@index([assigneeId])
+  @@index([status])
+  @@index([documentId])
+  @@index([workflowId])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String
+  data       Json?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
